@@ -175,8 +175,63 @@ function ligne(i) {
   return `${t} | ${consigne}`;
 }
 
+// ---------- Liaison directe avec le PC ----------
+// Boîte aux lettres = dépôt GitHub privé : chaque idée y devient une issue au contenu chiffré
+// (AES-GCM, clé connue seulement du téléphone et du PC). Le PC relève la boîte et la vide.
+const CLE_LIAISON = 'qg-liaison-v2';
+localStorage.removeItem('qg-liaison-v1');
+const liaison = () => { try { return JSON.parse(localStorage.getItem(CLE_LIAISON)); } catch { return null; } };
+function lireCode(code) {
+  const m = code.trim().match(/^QG2:([A-Za-z0-9-]+\/[A-Za-z0-9._-]+):([A-Za-z0-9_-]{43})$/);
+  return m && { repo: m[1], cle: m[2] };
+}
+const b64url = {
+  dec: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0)),
+  enc: b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+};
+async function chiffrer(objet, cle) {
+  const k = await crypto.subtle.importKey('raw', b64url.dec(cle), 'AES-GCM', false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(objet))));
+  const tout = new Uint8Array(12 + c.length); tout.set(iv); tout.set(c, 12);
+  return b64url.enc(tout);
+}
+async function envoyerDirect(lot, l) {
+  for (const i of lot) {
+    const idee = { v: 1, id: i.id, ts: Date.now(), type: i.type, titre: i.titre, details: i.details || '', ligne: ligne(i) };
+    const r = await fetch(`https://api.github.com/repos/${l.repo}/issues`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${l.jeton}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'qg', body: await chiffrer(idee, l.cle) }),
+    });
+    if (r.status !== 201) throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? 'jeton' : 'relais');
+    i.envoye = Date.now(); sauver();
+  }
+}
+
 $('#envoyer').addEventListener('click', async () => {
   const lot = idees.filter(i => !i.fait && i.menu && !i.envoye);
+  if (!lot.length) return;
+  const l = liaison();
+  if (l) {
+    const btn = $('#envoyer'); btn.disabled = true;
+    try {
+      await envoyerDirect(lot, l);
+      rendre();
+      toast(`${lot.length > 1 ? lot.length + ' idées envoyées' : 'Idée envoyée'} au PC.`);
+      if (navigator.vibrate) navigator.vibrate([10, 40, 10]);
+      return;
+    } catch (err) {
+      rendre();
+      const msg = err.message === 'jeton' ? 'GitHub refuse le jeton (expiré ?). Recrée-le, ou partage à la main.' : 'Pas de réseau ? Réessaie, ou partage à la main.';
+      toast(msg, 'Partager', () => partager(lot.filter(i => !i.envoye)));
+      return;
+    }
+  }
+  partager(lot);
+});
+
+async function partager(lot) {
   if (!lot.length) return;
   const texte = `# QG ${new Date().toLocaleDateString('fr-FR')}\n` + lot.map(ligne).join('\n') + '\n';
   let ok = false;
@@ -192,7 +247,28 @@ $('#envoyer').addEventListener('click', async () => {
   lot.forEach(i => { i.envoye = t; });
   sauver(); rendre();
   toast(`${lot.length} idée${lot.length > 1 ? 's' : ''} en route. Sur le PC : copie le texte, puis tape i au menu.`);
+}
+
+function majLiaison() {
+  const l = liaison();
+  $('#liaison-etat').textContent = l ? 'Relié : tes idées arrivent directement sur le PC.' : 'Pas relié : l\'envoi passe par le partage.';
+  $('#liaison-etat').classList.toggle('ok', !!l);
+  $('#liaison-form').hidden = !!l;
+  $('#delier').hidden = !l;
+}
+$('#liaison-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const l = lireCode($('#liaison-code').value);
+  if (!l) { toast('Code invalide : il commence par QG2:'); return; }
+  const jeton = $('#liaison-jeton').value.trim();
+  if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(jeton)) { toast('Jeton invalide : il commence par github_pat_'); return; }
+  l.jeton = jeton;
+  localStorage.setItem(CLE_LIAISON, JSON.stringify(l));
+  $('#liaison-code').value = ''; $('#liaison-jeton').value = '';
+  majLiaison();
+  toast('Téléphone relié au PC.');
 });
+$('#delier').addEventListener('click', () => { localStorage.removeItem(CLE_LIAISON); majLiaison(); });
 
 // ---------- Toast ----------
 let minuteur;
@@ -208,7 +284,7 @@ function toast(msg, action, fn) {
 }
 
 // ---------- Sauvegarde ----------
-$('#ouvrir-reglages').addEventListener('click', () => $('#reglages').showModal());
+$('#ouvrir-reglages').addEventListener('click', () => { majLiaison(); $('#reglages').showModal(); });
 $('#sauver').addEventListener('click', async () => {
   const nom = `qg-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
   const fichier = new File([JSON.stringify({ app: 'qg', version: 1, idees }, null, 2)], nom, { type: 'application/json' });

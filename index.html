@@ -77,12 +77,21 @@
 
   <dialog id="reglages">
     <h2>Le QG</h2>
-    <p>Tes idées restent sur ce téléphone, rien n'est envoyé sur Internet.</p>
-    <h3>Vers le PC</h3>
+    <p>Tes idées restent sur ce téléphone. Seules celles que tu envoies au PC passent par Internet, chiffrées.</p>
+    <h3>Liaison PC</h3>
+    <p class="liaison-etat" id="liaison-etat"></p>
+    <form class="liaison-form" id="liaison-form" autocomplete="off">
+      <label class="sr" for="liaison-code">Code de liaison</label>
+      <input id="liaison-code" placeholder="Code donné par le PC (QG2:…)" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label class="sr" for="liaison-jeton">Jeton GitHub</label>
+      <input id="liaison-jeton" type="password" placeholder="Jeton GitHub (github_pat_…)" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="submit">Relier</button>
+    </form>
+    <button class="delier" id="delier" hidden>Délier ce téléphone</button>
+    <h3>Sans liaison</h3>
     <ol>
-      <li>Coche « menu du matin » sur une idée, puis touche <b>Envoyer au PC</b>.</li>
-      <li>Envoie-toi le texte (mail, notes…) et copie-le sur le PC.</li>
-      <li>Dans le menu du matin, tape <b>i</b> : les idées rejoignent ta liste.</li>
+      <li>Touche <b>Envoyer au PC</b> et envoie-toi le texte (mail, notes…).</li>
+      <li>Copie-le sur le PC, puis tape <b>i</b> dans le menu du matin.</li>
     </ol>
     <h3>Sauvegarde</h3>
     <p>Si tu changes de téléphone ou effaces Safari, tes idées partent avec. Garde une copie de temps en temps.</p>

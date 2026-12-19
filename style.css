@@ -223,3 +223,20 @@ dialog form { margin-top: 22px; text-align: right; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Liaison PC ---------- */
+.liaison-etat { margin-bottom: 10px !important; }
+.liaison-etat::before { content: "● "; color: var(--faint); }
+.liaison-etat.ok::before { color: var(--tache); }
+.liaison-form { display: flex; flex-direction: column; gap: 8px; margin: 0 !important; text-align: left !important; }
+.liaison-form input {
+  width: 100%; padding: 10px 12px; font-size: 16px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); outline: 0;
+}
+.liaison-form input:focus { border-color: #3A4652; }
+.liaison-form button { align-self: flex-end; }
+.liaison-form button, .delier {
+  padding: 10px 14px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  font: 500 12px/1 var(--hud); letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
+}
+.delier { border-color: var(--line); color: var(--soft); }

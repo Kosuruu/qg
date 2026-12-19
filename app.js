@@ -182,7 +182,7 @@ const CLE_LIAISON = 'qg-liaison-v2';
 localStorage.removeItem('qg-liaison-v1');
 const liaison = () => { try { return JSON.parse(localStorage.getItem(CLE_LIAISON)); } catch { return null; } };
 function lireCode(code) {
-  const m = code.trim().match(/^QG2:([A-Za-z0-9-]+\/[A-Za-z0-9._-]+):([A-Za-z0-9_-]{43})$/);
+  const m = code.replace(/[\s\u200B-\u200D\uFEFF]+/g, '').match(/^QG2:([A-Za-z0-9-]+\/[A-Za-z0-9._-]+):([A-Za-z0-9_-]{43})$/);
   return m && { repo: m[1], cle: m[2] };
 }
 const b64url = {
@@ -251,6 +251,7 @@ async function partager(lot) {
 
 function majLiaison() {
   const l = liaison();
+  $('#liaison-erreur').hidden = true;
   $('#liaison-etat').textContent = l ? 'Relié : tes idées arrivent directement sur le PC.' : 'Pas relié : l\'envoi passe par le partage.';
   $('#liaison-etat').classList.toggle('ok', !!l);
   $('#liaison-form').hidden = !!l;
@@ -259,9 +260,11 @@ function majLiaison() {
 $('#liaison-form').addEventListener('submit', e => {
   e.preventDefault();
   const l = lireCode($('#liaison-code').value);
-  if (!l) { toast('Code invalide : il commence par QG2:'); return; }
-  const jeton = $('#liaison-jeton').value.trim();
-  if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(jeton)) { toast('Jeton invalide : il commence par github_pat_'); return; }
+  const erreur = t => { $('#liaison-erreur').textContent = t; $('#liaison-erreur').hidden = false; };
+  if (!l) { erreur('Code invalide : copie toute la ligne qui commence par QG2: (le Bloc-notes du PC).'); return; }
+  const jeton = $('#liaison-jeton').value.replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+  if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(jeton)) { erreur('Jeton invalide : il doit commencer par github_pat_ (copie-le en entier).'); return; }
+  $('#liaison-erreur').hidden = true;
   l.jeton = jeton;
   localStorage.setItem(CLE_LIAISON, JSON.stringify(l));
   $('#liaison-code').value = ''; $('#liaison-jeton').value = '';

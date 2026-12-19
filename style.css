@@ -240,3 +240,4 @@ dialog form { margin-top: 22px; text-align: right; }
   font: 500 12px/1 var(--hud); letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
 }
 .delier { border-color: var(--line); color: var(--soft); }
+.liaison-erreur { margin: 0 !important; font-size: 14px !important; color: #E9767A !important; }

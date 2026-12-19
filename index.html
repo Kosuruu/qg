@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>QG</title>
+  <meta name="theme-color" content="#0B0E12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="QG">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/chakra-petch-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <h1>QG</h1>
+    </div>
+    <p class="date" id="date"></p>
+    <button class="icon-btn" id="ouvrir-reglages" aria-label="Sauvegarde et aide">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <p class="statut" id="statut"></p>
+
+    <form class="capture" id="capture" autocomplete="off">
+      <label class="sr" for="titre">Nouvelle idée</label>
+      <input id="titre" name="titre" placeholder="Une idée ?" maxlength="140" enterkeyhint="done">
+      <div class="capture-plus" id="capture-plus"><div class="capture-plus-in">
+        <label class="sr" for="details">Détails</label>
+        <textarea id="details" name="details" rows="2" placeholder="Détails, ou ce que Claude devra faire (facultatif)"></textarea>
+        <div class="capture-bas">
+          <div class="types" role="radiogroup" aria-label="Type">
+            <button type="button" role="radio" class="type" data-type="jeu" aria-checked="true">Jeu</button>
+            <button type="button" role="radio" class="type" data-type="projet" aria-checked="false">Projet</button>
+            <button type="button" role="radio" class="type" data-type="tache" aria-checked="false">Tâche</button>
+          </div>
+          <button class="ajouter" type="submit">Noter</button>
+        </div>
+      </div></div>
+    </form>
+
+    <nav class="filtres" aria-label="Filtrer">
+      <button class="filtre" data-filtre="tout" aria-pressed="true">Tout</button>
+      <button class="filtre" data-filtre="jeu" aria-pressed="false">Jeux</button>
+      <button class="filtre" data-filtre="projet" aria-pressed="false">Projets</button>
+      <button class="filtre" data-filtre="tache" aria-pressed="false">Tâches</button>
+    </nav>
+
+    <ul class="liste" id="liste"></ul>
+    <div class="vide" id="vide" hidden>
+      <p class="vide-titre">Rien en attente.</p>
+      <p>Note ta prochaine idée ici, elle t'attendra dans le menu du matin.</p>
+    </div>
+
+    <details class="faites" id="faites" hidden>
+      <summary>Terminées <span id="nb-faites"></span></summary>
+      <ul class="liste" id="liste-faites"></ul>
+    </details>
+  </main>
+
+  <div class="dock">
+    <button class="envoyer" id="envoyer">
+      <span>Envoyer au PC</span><span class="compte" id="compte"></span>
+    </button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-texte"></span>
+    <button id="toast-action" hidden></button>
+  </div>
+
+  <dialog id="reglages">
+    <h2>Le QG</h2>
+    <p>Tes idées restent sur ce téléphone, rien n'est envoyé sur Internet.</p>
+    <h3>Vers le PC</h3>
+    <ol>
+      <li>Coche « menu du matin » sur une idée, puis touche <b>Envoyer au PC</b>.</li>
+      <li>Envoie-toi le texte (mail, notes…) et copie-le sur le PC.</li>
+      <li>Dans le menu du matin, tape <b>i</b> : les idées rejoignent ta liste.</li>
+    </ol>
+    <h3>Sauvegarde</h3>
+    <p>Si tu changes de téléphone ou effaces Safari, tes idées partent avec. Garde une copie de temps en temps.</p>
+    <div class="reglages-actions">
+      <button id="sauver">Sauvegarder</button>
+      <label class="bouton">Restaurer<input type="file" id="restaurer" accept="application/json,.json" hidden></label>
+    </div>
+    <form method="dialog"><button class="fermer">Fermer</button></form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

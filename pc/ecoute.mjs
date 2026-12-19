@@ -30,8 +30,35 @@ await new Promise(ok => {
   v.listen(PORT_VERROU, '127.0.0.1', ok);
 });
 
-const { repo, cle } = JSON.parse(readFileSync(join(DOSSIER, 'liaison.json'), 'utf8'));
-const cleAes = await crypto.subtle.importKey('raw', Buffer.from(cle, 'base64url'), 'AES-GCM', false, ['decrypt']);
+const fichierLiaison = join(DOSSIER, 'liaison.json');
+const { repo } = JSON.parse(readFileSync(fichierLiaison, 'utf8'));
+let cleAes = null;
+async function chargerCle() {
+  const { cle } = JSON.parse(readFileSync(fichierLiaison, 'utf8'));
+  cleAes = cle ? await crypto.subtle.importKey('raw', Buffer.from(cle, 'base64url'), 'AES-GCM', false, ['decrypt']) : null;
+}
+await chargerCle();
+
+// Appairage : le téléphone dépose sa propre clé (issue « qg-appairage »). Acceptée seulement
+// pendant la fenêtre ouverte par « node pc/liaison.mjs --appairer » (15 min) ; sinon refusée.
+const fichierAppairage = join(DOSSIER, 'appairage.json');
+async function appairer(issue) {
+  let fenetre = 0;
+  try { fenetre = JSON.parse(readFileSync(fichierAppairage, 'utf8')).jusqua; } catch {}
+  let cle = null;
+  try { cle = JSON.parse(issue.body).cle; } catch {}
+  if (Date.now() > fenetre || typeof cle !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(cle)) {
+    journal(`appairage #${issue.number} refusé (${Date.now() > fenetre ? 'fenêtre fermée' : 'clé invalide'})`);
+    // refus = issue fermée et vidée (le téléphone voit « fermée » ; acceptée = supprimée)
+    await gh(`/repos/${repo}/issues/${issue.number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed', body: '' }) });
+    return false;
+  }
+  writeFileSync(fichierLiaison, JSON.stringify({ repo, cle }, null, 2));
+  try { writeFileSync(fichierAppairage, JSON.stringify({ jusqua: 0 })); } catch {}
+  await chargerCle();
+  journal('téléphone appairé, nouvelle clé enregistrée');
+  return true;
+}
 const fichierEtat = join(DOSSIER, 'etat.json');
 let etat = existsSync(fichierEtat) ? JSON.parse(readFileSync(fichierEtat, 'utf8')) : { vus: [] };
 etat.vus ||= [];
@@ -51,6 +78,7 @@ async function gh(chemin, options = {}) {
 }
 
 async function dechiffrer(texte) {
+  if (!cleAes) throw new Error('pas de clé');
   const brut = Buffer.from(String(texte).trim(), 'base64url');
   if (brut.length < 29) throw new Error('trop court');
   const clair = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: brut.subarray(0, 12) }, cleAes, brut.subarray(12));
@@ -109,6 +137,7 @@ for (;;) {
       const issues = (await r.json()).filter(i => !i.pull_request);
       const lot = [];
       for (const issue of issues) {
+        if (issue.title === 'qg-appairage') { if (await appairer(issue)) await effacer(issue); continue; }
         const idee = await traiter(issue);
         if (idee) lot.push(idee);
         await effacer(issue);

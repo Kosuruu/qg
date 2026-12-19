@@ -260,26 +260,55 @@ function majLiaison() {
   $('#liaison-form').hidden = !!l;
   $('#delier').hidden = !l;
 }
-$('#liaison-form').addEventListener('submit', e => {
-  e.preventDefault();
-  // Les deux champs sont lus ensemble : peu importe lequel contient quoi
-  const tout = $('#liaison-code').value + '\n|\n' + $('#liaison-jeton').value;
-  const l = lireCode(tout);
-  const erreur = t => { $('#liaison-erreur').textContent = t; $('#liaison-erreur').hidden = false; };
-  if (!l) {
-    const vu = nettoyer($('#liaison-code').value).replace(/\s+/g, '');
-    erreur(`Code introuvable. Il doit contenir QG2:Kosuruu/qg-boite: suivi de 43 caractères. Reçu : « ${vu.slice(0, 22)}… » (${vu.length} caractères).`);
-    return;
+const REPO_BOITE = 'Kosuruu/qg-boite';
+const pause = ms => new Promise(r => setTimeout(r, ms));
+function erreurLiaison(t) { $('#liaison-erreur').textContent = t; $('#liaison-erreur').hidden = false; }
+
+// Appairage : le téléphone crée la clé et la dépose dans la boîte ; le PC (fenêtre ouverte par
+// « node pc/liaison.mjs --appairer ») l'enregistre puis supprime le message = confirmation.
+async function appairer(jeton) {
+  const api = (chemin, options = {}) => fetch('https://api.github.com/repos/' + REPO_BOITE + chemin, {
+    ...options, cache: 'no-store',
+    headers: { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+  });
+  const cle = b64url.enc(crypto.getRandomValues(new Uint8Array(32)));
+  const r = await api('/issues', { method: 'POST', body: JSON.stringify({ title: 'qg-appairage', body: JSON.stringify({ v: 1, cle }) }) });
+  if ([401, 403, 404].includes(r.status)) throw new Error('GitHub refuse ce jeton. Vérifie qu\'il donne accès à qg-boite avec Issues en Read and write.');
+  if (r.status !== 201) throw new Error(`GitHub a répondu ${r.status}. Réessaie dans un instant.`);
+  const { number } = await r.json();
+  for (let k = 0; k < 30; k++) {          // ~90 s : le PC relève la boîte toutes les 20 s
+    await pause(3000);
+    const v = await api(`/issues/${number}`);
+    if (v.status === 404 || v.status === 410) return { repo: REPO_BOITE, cle, jeton };
+    if (v.ok && (await v.json()).state === 'closed') throw new Error('Le PC a refusé : lance d\'abord l\'appairage sur le PC, puis réessaie.');
   }
-  const mj = nettoyer(tout).match(/github_pat_[A-Za-z0-9_]{20,}(?![A-Za-z0-9_])/);
-  if (!mj) { erreur('Jeton introuvable : il doit commencer par github_pat_ (copie-le en entier).'); return; }
-  const jeton = mj[0];
+  await api(`/issues/${number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed', body: '' }) });
+  throw new Error('Le PC n\'a pas répondu. Vérifie qu\'il est allumé et que l\'appairage est lancé, puis réessaie.');
+}
+
+$('#liaison-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const texte = $('#liaison-jeton').value;
+  const mj = nettoyer(texte).match(/github_pat_[A-Za-z0-9_]{20,}(?![A-Za-z0-9_])/);
+  if (!mj) { erreurLiaison('Jeton introuvable : il doit commencer par github_pat_ (copie-le en entier).'); return; }
   $('#liaison-erreur').hidden = true;
-  l.jeton = jeton;
-  localStorage.setItem(CLE_LIAISON, JSON.stringify(l));
-  $('#liaison-code').value = ''; $('#liaison-jeton').value = '';
-  majLiaison();
-  toast('Téléphone relié au PC.');
+  const bouton = $('#liaison-form button'), etat = $('#liaison-etat');
+  bouton.disabled = true; bouton.textContent = 'Patiente…';
+  etat.textContent = 'Appairage avec le PC… (jusqu\'à 1 min 30)';
+  try {
+    // Un ancien code QG2:… collé avec le jeton marche toujours ; sinon, appairage automatique
+    const code = lireCode(texte);
+    const l = code ? { ...code, jeton: mj[0] } : await appairer(mj[0]);
+    localStorage.setItem(CLE_LIAISON, JSON.stringify(l));
+    $('#liaison-jeton').value = '';
+    majLiaison();
+    toast('Téléphone relié au PC.');
+  } catch (err) {
+    majLiaison();
+    erreurLiaison(err.message || 'Pas de réseau ? Réessaie.');
+  } finally {
+    bouton.disabled = false; bouton.textContent = 'Relier';
+  }
 });
 $('#delier').addEventListener('click', () => { localStorage.removeItem(CLE_LIAISON); majLiaison(); });
 

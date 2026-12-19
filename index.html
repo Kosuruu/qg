@@ -81,10 +81,9 @@
     <h3>Liaison PC</h3>
     <p class="liaison-etat" id="liaison-etat"></p>
     <form class="liaison-form" id="liaison-form" autocomplete="off">
-      <label class="sr" for="liaison-code">Code de liaison</label>
-      <textarea id="liaison-code" rows="2" placeholder="Code donné par le PC (QG2:…)" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
       <label class="sr" for="liaison-jeton">Jeton GitHub</label>
-      <textarea id="liaison-jeton" rows="2" placeholder="Jeton GitHub (github_pat_…)" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <textarea id="liaison-jeton" rows="3" placeholder="Colle ton jeton GitHub (github_pat_…)" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <p class="liaison-aide">Le PC doit être allumé, avec l'appairage lancé.</p>
       <p class="liaison-erreur" id="liaison-erreur" role="alert" hidden></p>
       <button type="submit">Relier</button>
     </form>

@@ -1,5 +1,5 @@
 // Permet d'ouvrir le QG sans réseau. Les idées, elles, ne quittent jamais le téléphone.
-const VERSION = 'qg-v3';
+const VERSION = 'qg-v4';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png',
   'fonts/chakra-petch-latin-500-normal.woff2', 'fonts/chakra-petch-latin-600-normal.woff2'];
 

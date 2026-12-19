@@ -181,9 +181,12 @@ function ligne(i) {
 const CLE_LIAISON = 'qg-liaison-v2';
 localStorage.removeItem('qg-liaison-v1');
 const liaison = () => { try { return JSON.parse(localStorage.getItem(CLE_LIAISON)); } catch { return null; } };
+// Cherche le code n'importe où dans le texte collé (texte autour, espaces, retours à la ligne…)
+// (les espaces et retours à la ligne sont tolérés au milieu du code, mais la clé doit faire 43 caractères pile)
+const nettoyer = t => t.normalize('NFKC').replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]+/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\uFF1A\uFE55]/g, ':');
 function lireCode(code) {
-  const m = code.replace(/[\s\u200B-\u200D\uFEFF]+/g, '').match(/^QG2:([A-Za-z0-9-]+\/[A-Za-z0-9._-]+):([A-Za-z0-9_-]{43})$/);
-  return m && { repo: m[1], cle: m[2] };
+  const m = nettoyer(code).match(/QG2\s*:\s*([A-Za-z0-9-]+)\s*\/\s*([A-Za-z0-9._-]+?)\s*:\s*((?:[A-Za-z0-9_-]\s*){42}[A-Za-z0-9_-])(?![A-Za-z0-9_-])/i);
+  return m && { repo: `${m[1]}/${m[2]}`, cle: m[3].replace(/\s+/g, '') };
 }
 const b64url = {
   dec: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0)),
@@ -259,11 +262,18 @@ function majLiaison() {
 }
 $('#liaison-form').addEventListener('submit', e => {
   e.preventDefault();
-  const l = lireCode($('#liaison-code').value);
+  // Les deux champs sont lus ensemble : peu importe lequel contient quoi
+  const tout = $('#liaison-code').value + '\n|\n' + $('#liaison-jeton').value;
+  const l = lireCode(tout);
   const erreur = t => { $('#liaison-erreur').textContent = t; $('#liaison-erreur').hidden = false; };
-  if (!l) { erreur('Code invalide : copie toute la ligne qui commence par QG2: (le Bloc-notes du PC).'); return; }
-  const jeton = $('#liaison-jeton').value.replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
-  if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(jeton)) { erreur('Jeton invalide : il doit commencer par github_pat_ (copie-le en entier).'); return; }
+  if (!l) {
+    const vu = nettoyer($('#liaison-code').value).replace(/\s+/g, '');
+    erreur(`Code introuvable. Il doit contenir QG2:Kosuruu/qg-boite: suivi de 43 caractères. Reçu : « ${vu.slice(0, 22)}… » (${vu.length} caractères).`);
+    return;
+  }
+  const mj = nettoyer(tout).match(/github_pat_[A-Za-z0-9_]{20,}(?![A-Za-z0-9_])/);
+  if (!mj) { erreur('Jeton introuvable : il doit commencer par github_pat_ (copie-le en entier).'); return; }
+  const jeton = mj[0];
   $('#liaison-erreur').hidden = true;
   l.jeton = jeton;
   localStorage.setItem(CLE_LIAISON, JSON.stringify(l));

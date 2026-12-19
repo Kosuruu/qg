@@ -229,11 +229,12 @@ dialog form { margin-top: 22px; text-align: right; }
 .liaison-etat::before { content: "● "; color: var(--faint); }
 .liaison-etat.ok::before { color: var(--tache); }
 .liaison-form { display: flex; flex-direction: column; gap: 8px; margin: 0 !important; text-align: left !important; }
-.liaison-form input {
+.liaison-form textarea {
+  resize: none; word-break: break-all; font-family: ui-monospace, Menlo, monospace;
   width: 100%; padding: 10px 12px; font-size: 16px;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); outline: 0;
 }
-.liaison-form input:focus { border-color: #3A4652; }
+.liaison-form textarea:focus { border-color: #3A4652; }
 .liaison-form button { align-self: flex-end; }
 .liaison-form button, .delier {
   padding: 10px 14px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
